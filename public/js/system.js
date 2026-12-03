@@ -275,6 +275,7 @@ function iniciarSuscripcionesRealtime() {
             snapshot.forEach((doc) => valesData.push({ id: doc.id, ...doc.data() }));
             refreshCurrentViewIf('vales');
             refreshCurrentViewIf('salario');
+            refreshCurrentViewIf('admin_aprobacion_pagos');
         })
     );
 
@@ -292,6 +293,7 @@ function iniciarSuscripcionesRealtime() {
             salariesData = [];
             snapshot.forEach((doc) => salariesData.push({ id: doc.id, ...doc.data() }));
             refreshCurrentViewIf('salario');
+            refreshCurrentViewIf('admin_aprobacion_pagos');
             updateDashboardCards();
         })
     );
@@ -2818,15 +2820,23 @@ window.deleteUser = async (id, email) => {
 
 window.aprobarRendicionPago = async (collName, docId) => {
     try {
+        const aprobadoPorAdmin = auth.currentUser?.email || 'Admin';
         await updateDoc(doc(db, collName, docId), {
             estadoAprobacion: 'APROBADO',
-            aprobadoPorAdmin: auth.currentUser?.email || 'Admin',
+            aprobadoPorAdmin,
             fechaAprobacion: serverTimestamp(),
         });
+        const list = collName === 'vales' ? valesData : salariesData;
+        const localItem = list.find((item) => item.id === docId);
+        if (localItem) {
+            localItem.estadoAprobacion = 'APROBADO';
+            localItem.aprobadoPorAdmin = aprobadoPorAdmin;
+        }
+        refreshCurrentViewIf('admin_aprobacion_pagos');
         showToast('Exito', 'Rendicion aprobada por Administracion');
     } catch (err) {
         console.error(err);
-        showToast('Error', 'No se pudo aprobar la rendicion');
+        showToast('Error', err?.message || 'No se pudo aprobar la rendicion');
     }
 };
 
