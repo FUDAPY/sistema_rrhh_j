@@ -40,3 +40,6 @@ __pycache__/
 .pytest_cache/
 *.pyc
 salida/
+
+# Respaldos locales de migraciones (NUNCA versionar)
+backups/

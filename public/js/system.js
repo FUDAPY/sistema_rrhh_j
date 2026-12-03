@@ -1609,9 +1609,17 @@ function setupEmployeeForm() {
             return;
         }
 
+        const dniRaw = String(data.get('dni') || '').trim();
+        const dniDigits = dniRaw.replace(/\D+/g, '').replace(/^0+/, '');
+        if (!dniDigits) {
+            showToast('Error', 'Ingresa un numero de cedula valido (solo digitos distintos de cero).');
+            restoreButton(btn, oldHTML);
+            return;
+        }
+
         const obj = {
             fullName: data.get('fullName').toUpperCase(),
-            dni: data.get('dni'),
+            dni: dniRaw,
             dob: data.get('dob'),
             startDate: startDateValue,
             phone: data.get('phone'),
@@ -1639,7 +1647,7 @@ function setupEmployeeForm() {
             navigateTo('rrhh_list', 'Lista de Personal');
         } catch (err) {
             console.error(err);
-            showToast('Error', 'Error al conectar con la base de datos.');
+            showToast('Error', err?.message || 'Error al conectar con la base de datos.');
             restoreButton(btn, oldHTML);
         }
     });

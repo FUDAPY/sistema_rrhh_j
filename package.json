@@ -17,6 +17,7 @@
         "probe": "node scripts/mongo-probe.mjs",
         "tls:check": "node scripts/tls-check.mjs",
         "ids:biometric": "node scripts/biometric-ids.mjs",
+        "employees:regularize-ids": "node scripts/regularize-employee-ids.mjs",
         "asistencia:parse": "python scripts/parse_asistencia.py",
         "asistencia:test": "python -m pytest scripts/parse_asistencia_test.py -q",
         "smoke": "node scripts/smoke-test.mjs",

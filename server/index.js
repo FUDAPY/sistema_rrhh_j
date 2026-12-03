@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { connectDb } from './db.js';
-import { listDocuments, createDocumentWithId, updateDocument, deleteDocument, newId } from './store.js';
+import { listDocuments, getDocument, createDocumentWithId, updateDocument, deleteDocument, newId } from './store.js';
 import {
     verifyCredentials,
     signToken,
@@ -21,6 +21,7 @@ import {
 import { addSubscriber, removeSubscriber, pushSnapshot, broadcast } from './realtime.js';
 import { decodeValue } from './values.js';
 import { evaluateAccess } from './access.js';
+import { extractEmployeeCedula } from './employee-id.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -189,7 +190,18 @@ app.get('/api/data/:collection/:id', guard, async (req, res) => {
 
 app.post('/api/data/:collection', guard, async (req, res) => {
     const payload = decodeValue(req.body?.data ?? req.body ?? {});
-    const id = payload.id || newId();
+    let id = payload.id || newId();
+    if (req.params.collection === 'employees') {
+        const cedula = extractEmployeeCedula(payload);
+        if (!cedula) {
+            return res.status(400).json({ error: 'La cedula (DNI) es obligatoria y debe contener digitos validos' });
+        }
+        const existing = await getDocument('employees', cedula);
+        if (existing) {
+            return res.status(409).json({ error: `Ya existe un funcionario registrado con la cedula ${cedula}` });
+        }
+        id = cedula;
+    }
     await createDocumentWithId(req.params.collection, id, payload);
     await broadcast(req.params.collection);
     res.status(201).json({ id });
@@ -197,6 +209,18 @@ app.post('/api/data/:collection', guard, async (req, res) => {
 
 app.patch('/api/data/:collection/:id', guard, async (req, res) => {
     const payload = decodeValue(req.body?.data ?? req.body ?? {});
+    if (req.params.collection === 'employees' && payload.dni !== undefined) {
+        const cedula = extractEmployeeCedula(payload);
+        if (!cedula) {
+            return res.status(400).json({ error: 'La cedula (DNI) es obligatoria y debe contener digitos validos' });
+        }
+        if (cedula !== req.params.id) {
+            const existing = await getDocument('employees', cedula);
+            if (existing) {
+                return res.status(409).json({ error: `Ya existe otro funcionario con la cedula ${cedula}` });
+            }
+        }
+    }
     await updateDocument(req.params.collection, req.params.id, payload);
     await broadcast(req.params.collection);
     res.json({ id: req.params.id });

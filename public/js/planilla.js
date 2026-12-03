@@ -402,6 +402,7 @@ export function resolverFuncionario({ biometricId, nombre } = {}, indice) {
     if (idTexto && indice.porId.has(idTexto)) return indice.porId.get(idTexto);
 
     const cedula = normalizarCedula(biometricId);
+    if (cedula && indice.porId.has(cedula)) return indice.porId.get(cedula);
     if (cedula && indice.porCedula.has(cedula)) return preferirActivo(indice.porCedula.get(cedula));
 
     const nombreClave = claveNombre(nombre);

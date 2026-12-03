@@ -198,6 +198,12 @@ describe('planilla · mapeo de funcionarios', () => {
         expect(resolverFuncionario({ nombre: 'GABRIEL' }, indice).id).toBe('a');
         expect(resolverFuncionario({ nombre: 'JUAN' }, indice)).toBeNull();
     });
+
+    it('resuelve directo por id cuando el id del funcionario es su cedula normalizada', () => {
+        const indice = construirIndiceEmpleados([{ id: '4521890', fullName: 'CARLOS RUIZ', status: 'ACTIVO' }]);
+        expect(resolverFuncionario({ biometricId: '4521890' }, indice).id).toBe('4521890');
+        expect(resolverFuncionario({ biometricId: '004.521.890' }, indice).id).toBe('4521890');
+    });
 });
 
 describe('planilla · evaluacion completa', () => {
